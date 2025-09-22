@@ -1,32 +1,49 @@
 pipeline {
-  agent any
-  stages {
-    stage('Checkout') {
-      steps {
-        checkout scm
-      }
+    agent any
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Debug') {
+            steps {
+                sh '''
+                echo ">>> Current workspace: $(pwd)"
+                echo ">>> Listing project files:"
+                ls -R
+                echo ">>> Java version:"
+                java -version || echo "Java not found"
+                echo ">>> Javac version:"
+                javac -version || echo "Javac not found"
+                '''
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh '''
+                rm -rf out
+                mkdir out
+                javac -d out src/hello/Hello.java
+                '''
+            }
+        }
+
+        stage('Run') {
+            steps {
+                sh '''
+                java -cp out hello.Hello
+                echo "Build_OK" > artifact.txt
+                '''
+            }
+        }
     }
-    stage('Build') {
-      steps {
-        bat """
-        if exist out rmdir /s /q out
-        mkdir out
-        javac -d out src\\hello\\Hello.java
-        """
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'artifact.txt, out/**', allowEmptyArchive: false
+        }
     }
-    }
-    stage('Run') {
-      steps {
-        bat """
-        java -cp out hello.Hello
-        echo Build_OK > artifact.txt
-        """
-      }
-    }
-  }
-  post {
-    always {
-      archiveArtifacts artifacts: 'artifact.txt, out/**', allowEmptyArchive: false
-    }
-  }
 }
